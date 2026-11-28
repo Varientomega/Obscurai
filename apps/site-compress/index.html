@@ -1,1 +1,134 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Site Compression — Measured Results — ΩbscurAI</title>
+  <meta name="description" content="Paste HTML/CSS/JS. Measured original size, gzip size, ratio, savings, downloadable receipt. Methods sealed.">
+  <link rel="stylesheet" href="/epoch.css">
+  <style>
+    .tool-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:1rem;padding:1.75rem;margin:1.5rem auto;max-width:720px}
+    textarea{width:100%;min-height:160px;padding:.9rem;font:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:.5rem;resize:vertical}
+    .results{display:none;margin-top:1.25rem}.results.show{display:block}
+    .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1rem;margin:1rem 0}
+    .metric{background:var(--bg-elevated);border:1px solid var(--border);border-radius:.75rem;padding:1rem;text-align:center}
+    .metric-value{font-size:1.5rem;font-weight:700;color:var(--primary)}
+    .metric-label{font-size:.75rem;color:var(--text-muted);margin-top:.25rem;text-transform:uppercase;letter-spacing:.04em}
+    .status-live{display:inline-block;background:rgba(74,222,128,.15);color:#4ade80;border:1px solid rgba(74,222,128,.35);border-radius:2rem;padding:.2rem .85rem;font-size:.8rem;font-weight:600}
+    .btn-row{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem}
+    .receipt{margin-top:1rem;padding:1rem;background:var(--bg);border:1px dashed var(--border);border-radius:.5rem;font-family:ui-monospace,Menlo,monospace;font-size:.78rem;white-space:pre-wrap;color:var(--text-muted)}
+    .note{font-size:.9rem;color:var(--text-muted);margin-top:1rem}
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="Primary">
+    <a class="nav-brand" href="/tower/"><span class="nav-logo">Ω</span><span class="nav-title">TOWER</span></a>
+    <div class="nav-links">
+      <a href="/tower/">Tower</a><a href="/tower-prime/">Tower Prime</a><a href="/agents/">Agents</a><a href="/vault/">Vault</a><a href="/book/">Book</a>
+    </div>
+  </nav>
+  <main id="main">
+    <section class="seal-hero" style="padding-bottom:.5rem">
+      <div class="kicker">Tower Prime · Live Instrument</div>
+      <h1 class="gradient-text">Site Compression</h1>
+      <p><span class="status-live">LIVE</span> Paste HTML, CSS or JS. Get measured sizes, ratio, savings, and a downloadable receipt. Uses browser CompressionStream only. Proprietary methods stay sealed.</p>
+    </section>
+    <div class="tool-panel">
+      <label for="assetInput" style="font-weight:600;display:block;margin-bottom:.5rem">Asset text</label>
+      <textarea id="assetInput" placeholder="Paste HTML, CSS or JS…" spellcheck="false"></textarea>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="runBtn">Measure Compression</button>
+        <button type="button" class="btn btn-ghost" id="clearBtn">Clear</button>
+      </div>
+      <div class="results" id="results" aria-live="polite">
+        <h2 style="margin:0 0 .5rem">Measured results</h2>
+        <div class="metric-grid">
+          <div class="metric"><div class="metric-value" id="origBytes">—</div><div class="metric-label">Original</div></div>
+          <div class="metric"><div class="metric-value" id="compBytes">—</div><div class="metric-label">Gzip</div></div>
+          <div class="metric"><div class="metric-value" id="ratio">—</div><div class="metric-label">Ratio</div></div>
+          <div class="metric"><div class="metric-value" id="savings">—</div><div class="metric-label">Saved</div></div>
+        </div>
+        <div class="receipt" id="receiptBox"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="downloadBtn">Download receipt (.json)</button>
+          <button type="button" class="btn btn-ghost" id="copyBtn">Copy receipt</button>
+        </div>
+        <p class="note">Independently checkable: re-run the same text in any browser that supports CompressionStream('gzip').</p>
+      </div>
+    </div>
+    <p style="text-align:center;margin:2rem 0">
+      <a class="btn btn-ghost" href="/tower-prime/">← Tower Prime</a>
+      <a class="btn btn-ghost" href="/book/">Book an agent</a>
+    </p>
+  </main>
+  <footer class="footer">
+    <div class="footer-brand"><span class="footer-logo">Ω</span> ΩbscurAI · Obscuria Research Division · Belize</div>
+    <div class="footer-tagline">Results delivered. Methods sealed. Nothing charged before written scope.</div>
+  </footer>
+  <script>
+  (function(){
+    var input=document.getElementById('assetInput');
+    var runBtn=document.getElementById('runBtn');
+    var clearBtn=document.getElementById('clearBtn');
+    var results=document.getElementById('results');
+    var receiptBox=document.getElementById('receiptBox');
+    var lastReceipt=null;
+    function formatBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(2)+' MB';}
+    async function measure(text){
+      var data=new TextEncoder().encode(text);
+      if(!window.CompressionStream)throw new Error('CompressionStream not supported');
+      var stream=new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'));
+      var buf=await new Response(stream).arrayBuffer();
+      return{original:data.byteLength,compressed:buf.byteLength};
+    }
+    runBtn.addEventListener('click',async function(){
+      var text=input.value;
+      if(!text.trim()){alert('Paste some HTML, CSS or JavaScript first.');return;}
+      runBtn.disabled=true;runBtn.textContent='Measuring…';
+      try{
+        var m=await measure(text);
+        var hashBuf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+        var hash=Array.from(new Uint8Array(hashBuf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+        var receipt={
+          instrument:'Site Compression',
+          operator:'ΩbscurAI / Obscuria Research Division',
+          method_public:"browser CompressionStream('gzip')",
+          method_sealed:true,
+          measured_at:new Date().toISOString(),
+          input_sha256:hash,
+          input_bytes:m.original,
+          gzip_bytes:m.compressed,
+          ratio:Number((m.original/m.compressed).toFixed(4)),
+          savings_pct:Number(((1-m.compressed/m.original)*100).toFixed(2)),
+          checkable:'Re-run the same input in any modern browser supporting CompressionStream.'
+        };
+        lastReceipt=receipt;
+        document.getElementById('origBytes').textContent=formatBytes(m.original);
+        document.getElementById('compBytes').textContent=formatBytes(m.compressed);
+        document.getElementById('ratio').textContent=(m.original/m.compressed).toFixed(2)+'×';
+        document.getElementById('savings').textContent=((1-m.compressed/m.original)*100).toFixed(1)+'%';
+        receiptBox.textContent=JSON.stringify(receipt,null,2);
+        results.classList.add('show');
+      }catch(err){alert('Measurement failed: '+err.message);}
+      finally{runBtn.disabled=false;runBtn.textContent='Measure Compression';}
+    });
+    clearBtn.addEventListener('click',function(){input.value='';results.classList.remove('show');lastReceipt=null;});
+    document.getElementById('downloadBtn').addEventListener('click',function(){
+      if(!lastReceipt)return;
+      var blob=new Blob([JSON.stringify(lastReceipt,null,2)],{type:'application/json'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='obscurai-site-compression-receipt-'+lastReceipt.measured_at.slice(0,10)+'.json';
+      a.click();URL.revokeObjectURL(a.href);
+    });
+    document.getElementById('copyBtn').addEventListener('click',function(){
+      if(!lastReceipt)return;
+      navigator.clipboard.writeText(JSON.stringify(lastReceipt,null,2)).then(function(){
+        document.getElementById('copyBtn').textContent='Copied';
+        setTimeout(function(){document.getElementById('copyBtn').textContent='Copy receipt';},1500);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
