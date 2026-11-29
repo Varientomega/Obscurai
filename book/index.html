@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book — Agent / Briefing / Hold — ΩbscurAI</title>
+  <meta name="description" content="Structured booking for Witness, Use, and Hold. Builds a scoped request. Nothing charged before written scope. Friction reduction beyond bare mailto.">
+  <link rel="stylesheet" href="/epoch.css">
+  <style>
+    .book-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:1rem;padding:1.75rem;max-width:640px;margin:1.5rem auto}
+    .field{margin-bottom:1.1rem}
+    .field label{display:block;font-weight:600;margin-bottom:.35rem}
+    .field select,.field input,.field textarea{width:100%;padding:.7rem .9rem;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:.5rem}
+    .field textarea{min-height:100px;resize:vertical}
+    .hint{font-size:.85rem;color:var(--text-muted);margin-top:.25rem}
+    .preview{display:none;margin-top:1.5rem;padding:1rem;background:var(--bg);border:1px dashed var(--border);border-radius:.5rem;font-family:ui-monospace,Menlo,monospace;font-size:.8rem;white-space:pre-wrap;color:var(--text-muted)}
+    .preview.show{display:block}
+    .btn-row{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+    .door-pills{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.5rem}
+    .door-pills button{padding:.4rem .9rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text-muted);cursor:pointer;font-size:.85rem}
+    .door-pills button.active{border-color:var(--primary);color:var(--primary);background:rgba(201,162,39,.12)}
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="Primary">
+    <a class="nav-brand" href="/tower/"><span class="nav-logo">Ω</span><span class="nav-title">TOWER</span></a>
+    <div class="nav-links">
+      <a href="/tower/">Tower</a><a href="/tower-prime/">Tower Prime</a><a href="/agents/">Agents</a><a href="/vault/">Vault</a><a href="/book/">Book</a>
+    </div>
+  </nav>
+  <main id="main">
+    <section class="seal-hero" style="padding-bottom:.25rem">
+      <div class="kicker">Three doors · Structured request</div>
+      <h1 class="gradient-text">Book</h1>
+      <p>Choose a door, pick a target, describe the outcome. Builds a scoped request. Nothing charged before written scope.</p>
+    </section>
+    <div class="book-panel">
+      <div class="field">
+        <label>Door</label>
+        <div class="door-pills" id="doorPills">
+          <button type="button" data-door="Witness" class="active">Witness</button>
+          <button type="button" data-door="Use">Use</button>
+          <button type="button" data-door="Hold">Hold</button>
+        </div>
+        <p class="hint" id="doorHint">Capped demo or briefing. One per organisation where listed.</p>
+      </div>
+      <div class="field">
+        <label for="target">Target</label>
+        <select id="target">
+          <option value="VERDICT">VERDICT — pass/fail on one quantitative claim</option>
+          <option value="Agent rental (catalogue)">Agent rental (from catalogue)</option>
+          <option value="AFCD-1.42 / S7 Vault">AFCD-1.42 / S7 Vault instrument door</option>
+          <option value="FiiX briefing">FiiX briefing / NDA evaluation</option>
+          <option value="Site Compression follow-up">Site Compression — measured follow-up</option>
+          <option value="Other / custom">Other / custom</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="org">Organisation / name</label>
+        <input id="org" type="text" placeholder="Who is requesting" autocomplete="organization">
+      </div>
+      <div class="field">
+        <label for="email">Reply email</label>
+        <input id="email" type="email" placeholder="you@domain.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="outcome">Outcome needed</label>
+        <textarea id="outcome" placeholder="What result, report, or decision do you need? Outcome-level only."></textarea>
+      </div>
+      <div class="field">
+        <label for="timeline">Timeline (optional)</label>
+        <input id="timeline" type="text" placeholder="e.g. this week, Q1, flexible">
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="buildBtn">Build scoped request</button>
+        <button type="button" class="btn btn-ghost" id="mailBtn" disabled>Open email with request</button>
+        <button type="button" class="btn btn-ghost" id="copyBtn" disabled>Copy request</button>
+      </div>
+      <div class="preview" id="preview" aria-live="polite"></div>
+      <p class="hint" style="margin-top:1rem">Friction reduction: complete scoped request in one step. Payment only after written scope. Methods sealed.</p>
+    </div>
+  </main>
+  <footer class="footer">
+    <div class="footer-brand"><span class="footer-logo">Ω</span> ΩbscurAI · Obscuria Research Division · Belize</div>
+    <div class="footer-tagline">Results delivered. Methods sealed. Nothing charged before written scope.</div>
+  </footer>
+  <script>
+  (function(){
+    var door='Witness';
+    var hints={Witness:'Capped demo or briefing. One per organisation where listed.',Use:'Per-use, hourly, or engagement. Written scope before any charge.',Hold:'NDA engagement, data room, or field license. Mutual NDA first.'};
+    var pills=document.getElementById('doorPills');
+    var doorHint=document.getElementById('doorHint');
+    var preview=document.getElementById('preview');
+    var mailBtn=document.getElementById('mailBtn');
+    var copyBtn=document.getElementById('copyBtn');
+    var lastBody='';
+    pills.addEventListener('click',function(e){
+      var btn=e.target.closest('button[data-door]');
+      if(!btn)return;
+      door=btn.getAttribute('data-door');
+      pills.querySelectorAll('button').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      doorHint.textContent=hints[door]||'';
+    });
+    function build(){
+      var target=document.getElementById('target').value;
+      var org=document.getElementById('org').value.trim()||'(not provided)';
+      var email=document.getElementById('email').value.trim()||'(not provided)';
+      var outcome=document.getElementById('outcome').value.trim()||'(not provided)';
+      var timeline=document.getElementById('timeline').value.trim()||'flexible';
+      var body='ΩbscurAI scoped request\n=======================\nDoor: '+door+'\nTarget: '+target+'\nOrganisation: '+org+'\nReply-to: '+email+'\nTimeline: '+timeline+'\nOutcome needed:\n'+outcome+'\n\nNotes:\n- Methods stay sealed. Public claims are outcome-level only.\n- Nothing is charged before a written scope is agreed.\n- Generated from obscurai.io/book on '+new Date().toISOString()+'\n';
+      lastBody=body;
+      preview.textContent=body;
+      preview.classList.add('show');
+      mailBtn.disabled=false;
+      copyBtn.disabled=false;
+      return body;
+    }
+    document.getElementById('buildBtn').addEventListener('click',build);
+    mailBtn.addEventListener('click',function(){
+      if(!lastBody)build();
+      window.location.href='mailto:vault@obscurai.io?subject='+encodeURIComponent('[ΩbscurAI] '+door+' — scoped request')+'&body='+encodeURIComponent(lastBody);
+    });
+    copyBtn.addEventListener('click',function(){
+      if(!lastBody)build();
+      navigator.clipboard.writeText(lastBody).then(function(){
+        copyBtn.textContent='Copied';
+        setTimeout(function(){copyBtn.textContent='Copy request';},1500);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
