@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claim Receipt — Public Checkable Instrument — ΩbscurAI</title>
+  <meta name="description" content="Paste a quantitative claim. Get a timestamped SHA-256 receipt you can download and independently re-verify. Methods sealed. LIVE instrument.">
+  <link rel="stylesheet" href="/epoch.css">
+  <style>
+    .tool-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:1rem;padding:1.75rem;margin:1.5rem auto;max-width:720px}
+    textarea{width:100%;min-height:120px;padding:.9rem;font:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:.5rem;resize:vertical}
+    .results{display:none;margin-top:1.25rem}.results.show{display:block}
+    .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin:1rem 0}
+    .metric{background:var(--bg-elevated);border:1px solid var(--border);border-radius:.75rem;padding:1rem;text-align:center}
+    .metric-value{font-size:1.1rem;font-weight:700;color:var(--primary);word-break:break-all}
+    .metric-label{font-size:.75rem;color:var(--text-muted);margin-top:.25rem;text-transform:uppercase;letter-spacing:.04em}
+    .status-live{display:inline-block;background:rgba(74,222,128,.15);color:#4ade80;border:1px solid rgba(74,222,128,.35);border-radius:2rem;padding:.2rem .85rem;font-size:.8rem;font-weight:600}
+    .btn-row{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem}
+    .receipt{margin-top:1rem;padding:1rem;background:var(--bg);border:1px dashed var(--border);border-radius:.5rem;font-family:ui-monospace,Menlo,monospace;font-size:.78rem;white-space:pre-wrap;color:var(--text-muted)}
+    .note{font-size:.9rem;color:var(--text-muted);margin-top:1rem}
+    .field{margin-bottom:1rem}
+    .field label{display:block;font-weight:600;margin-bottom:.35rem}
+    .field input{width:100%;padding:.7rem .9rem;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:.5rem}
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="Primary">
+    <a class="nav-brand" href="/tower/"><span class="nav-logo">Ω</span><span class="nav-title">TOWER</span></a>
+    <div class="nav-links">
+      <a href="/tower/">Tower</a><a href="/tower-prime/">Tower Prime</a><a href="/agents/">Agents</a><a href="/vault/">Vault</a><a href="/book/">Book</a>
+    </div>
+  </nav>
+  <main id="main">
+    <section class="seal-hero" style="padding-bottom:.5rem">
+      <div class="kicker">Tower Prime · Live Instrument · Public density</div>
+      <h1 class="gradient-text">Claim Receipt</h1>
+      <p><span class="status-live">LIVE</span> Paste a quantitative claim. Receive a timestamped SHA-256 receipt you can download and re-verify anywhere. Supports independent checkability. Methods sealed.</p>
+    </section>
+    <div class="tool-panel">
+      <div class="field">
+        <label for="claimInput">Quantitative claim (outcome-level)</label>
+        <textarea id="claimInput" placeholder="e.g. On corpus X, compression ratio exceeded 12× with byte-for-byte restore on all files." spellcheck="false"></textarea>
+      </div>
+      <div class="field">
+        <label for="contextInput">Optional context / corpus id</label>
+        <input id="contextInput" type="text" placeholder="e.g. internal benchmark set 2026-04, public corpus name">
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="runBtn">Generate receipt</button>
+        <button type="button" class="btn btn-ghost" id="clearBtn">Clear</button>
+      </div>
+      <div class="results" id="results" aria-live="polite">
+        <h2 style="margin:0 0 .5rem">Receipt</h2>
+        <div class="metric-grid">
+          <div class="metric"><div class="metric-value" id="tsVal">—</div><div class="metric-label">Timestamp (UTC)</div></div>
+          <div class="metric"><div class="metric-value" id="hashVal" style="font-size:.85rem">—</div><div class="metric-label">SHA-256 of claim</div></div>
+        </div>
+        <div class="receipt" id="receiptBox"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="downloadBtn">Download receipt (.json)</button>
+          <button type="button" class="btn btn-ghost" id="copyBtn">Copy receipt</button>
+          <a class="btn btn-ghost" href="/book/" id="bookLink">Book VERDICT on this claim</a>
+        </div>
+        <p class="note">Independently checkable: re-hash the claim text with any SHA-256 tool and compare. This instrument records the claim; it does not evaluate truth. Evaluation is a sealed VERDICT engagement.</p>
+      </div>
+    </div>
+    <p style="text-align:center;margin:2rem 0">
+      <a class="btn btn-ghost" href="/tower-prime/">← Tower Prime</a>
+      <a class="btn btn-ghost" href="/apps/site-compress/">Site Compression</a>
+      <a class="btn btn-ghost" href="/book/">Book</a>
+    </p>
+  </main>
+  <footer class="footer">
+    <div class="footer-brand"><span class="footer-logo">Ω</span> ΩbscurAI · Obscuria Research Division · Belize</div>
+    <div class="footer-tagline">Results delivered. Methods sealed. Nothing charged before written scope.</div>
+  </footer>
+  <script>
+  (function(){
+    var claimInput=document.getElementById('claimInput');
+    var contextInput=document.getElementById('contextInput');
+    var runBtn=document.getElementById('runBtn');
+    var results=document.getElementById('results');
+    var receiptBox=document.getElementById('receiptBox');
+    var lastReceipt=null;
+    async function sha256(text){
+      var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+    }
+    runBtn.addEventListener('click',async function(){
+      var claim=claimInput.value.trim();
+      if(!claim){alert('Enter a quantitative claim first.');return;}
+      runBtn.disabled=true;runBtn.textContent='Hashing…';
+      try{
+        var hash=await sha256(claim);
+        var ts=new Date().toISOString();
+        var context=contextInput.value.trim()||null;
+        var receipt={
+          instrument:'Claim Receipt',
+          operator:'ΩbscurAI / Obscuria Research Division',
+          purpose:'Public density ledger support — timestamped, re-hashable claim record',
+          method_public:'SHA-256 over UTF-8 claim text (Web Crypto)',
+          method_sealed:true,
+          generated_at:ts,
+          claim_sha256:hash,
+          claim_text:claim,
+          context:context,
+          evaluation:'Not performed. This receipt records the claim only. Truth evaluation is a sealed VERDICT engagement.',
+          checkable:'Recompute SHA-256 of claim_text and compare to claim_sha256.'
+        };
+        lastReceipt=receipt;
+        document.getElementById('tsVal').textContent=ts;
+        document.getElementById('hashVal').textContent=hash.slice(0,16)+'…';
+        receiptBox.textContent=JSON.stringify(receipt,null,2);
+        results.classList.add('show');
+      }catch(err){alert('Failed: '+err.message);}
+      finally{runBtn.disabled=false;runBtn.textContent='Generate receipt';}
+    });
+    document.getElementById('clearBtn').addEventListener('click',function(){
+      claimInput.value='';contextInput.value='';results.classList.remove('show');lastReceipt=null;
+    });
+    document.getElementById('downloadBtn').addEventListener('click',function(){
+      if(!lastReceipt)return;
+      var blob=new Blob([JSON.stringify(lastReceipt,null,2)],{type:'application/json'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='obscurai-claim-receipt-'+lastReceipt.generated_at.slice(0,10)+'.json';
+      a.click();URL.revokeObjectURL(a.href);
+    });
+    document.getElementById('copyBtn').addEventListener('click',function(){
+      if(!lastReceipt)return;
+      navigator.clipboard.writeText(JSON.stringify(lastReceipt,null,2)).then(function(){
+        document.getElementById('copyBtn').textContent='Copied';
+        setTimeout(function(){document.getElementById('copyBtn').textContent='Copy receipt';},1500);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

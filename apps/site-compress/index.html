@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Site Compression — Measured Results — ΩbscurAI</title>
-  <meta name="description" content="Paste HTML/CSS/JS. Measured original size, gzip size, ratio, savings, downloadable receipt. Methods sealed.">
+  <meta name="description" content="Paste HTML/CSS/JS. Measured original size, gzip size, ratio, savings, downloadable receipt. Methods sealed. LIVE instrument.">
   <link rel="stylesheet" href="/epoch.css">
   <style>
     .tool-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:1rem;padding:1.75rem;margin:1.5rem auto;max-width:720px}
@@ -18,6 +18,7 @@
     .btn-row{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem}
     .receipt{margin-top:1rem;padding:1rem;background:var(--bg);border:1px dashed var(--border);border-radius:.5rem;font-family:ui-monospace,Menlo,monospace;font-size:.78rem;white-space:pre-wrap;color:var(--text-muted)}
     .note{font-size:.9rem;color:var(--text-muted);margin-top:1rem}
+    .sample{font-size:.85rem;color:var(--text-muted);margin-top:.5rem}
   </style>
 </head>
 <body>
@@ -36,6 +37,7 @@
     <div class="tool-panel">
       <label for="assetInput" style="font-weight:600;display:block;margin-bottom:.5rem">Asset text</label>
       <textarea id="assetInput" placeholder="Paste HTML, CSS or JS…" spellcheck="false"></textarea>
+      <p class="sample"><button type="button" class="btn btn-ghost" id="sampleBtn" style="padding:.25rem .6rem;font-size:.8rem">Load sample HTML</button> — one click to see measurable output</p>
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="runBtn">Measure Compression</button>
         <button type="button" class="btn btn-ghost" id="clearBtn">Clear</button>
@@ -53,12 +55,13 @@
           <button type="button" class="btn btn-ghost" id="downloadBtn">Download receipt (.json)</button>
           <button type="button" class="btn btn-ghost" id="copyBtn">Copy receipt</button>
         </div>
-        <p class="note">Independently checkable: re-run the same text in any browser that supports CompressionStream('gzip').</p>
+        <p class="note">Independently checkable: re-run the same text in any browser that supports CompressionStream('gzip'). Methods sealed.</p>
       </div>
     </div>
     <p style="text-align:center;margin:2rem 0">
       <a class="btn btn-ghost" href="/tower-prime/">← Tower Prime</a>
       <a class="btn btn-ghost" href="/book/">Book an agent</a>
+      <a class="btn btn-ghost" href="/apps/claim-receipt/">Claim Receipt instrument</a>
     </p>
   </main>
   <footer class="footer">
@@ -73,6 +76,7 @@
     var results=document.getElementById('results');
     var receiptBox=document.getElementById('receiptBox');
     var lastReceipt=null;
+    var SAMPLE='<!DOCTYPE html><html><head><title>ΩbscurAI sample</title><style>body{font-family:system-ui;margin:2rem;background:#0a0a0f;color:#e8e6e3}h1{color:#c9a227}</style></head><body><h1>Sealed breakthroughs. Delivered results.</h1><p>Paste your own asset to measure. Methods stay sealed.</p></body></html>';
     function formatBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(2)+' MB';}
     async function measure(text){
       var data=new TextEncoder().encode(text);
@@ -81,6 +85,9 @@
       var buf=await new Response(stream).arrayBuffer();
       return{original:data.byteLength,compressed:buf.byteLength};
     }
+    document.getElementById('sampleBtn').addEventListener('click',function(){
+      input.value=SAMPLE;
+    });
     runBtn.addEventListener('click',async function(){
       var text=input.value;
       if(!text.trim()){alert('Paste some HTML, CSS or JavaScript first.');return;}
